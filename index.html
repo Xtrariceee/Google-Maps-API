@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Route Tracking with Google Maps API</title>
+<style>
+#map {
+height: 500px;
+width: 100%;
+}
+body {
+font-family: Arial, sans-serif;
+}
+.controls {
+margin-bottom: 10px;
+}
+</style>
+</head>
+<body>
+<h1>Route Tracking Map</h1>
+<div class="controls">
+<p>Click anywhere on the map to set your destination and show the route.</p>
+</div>
+<div id="map"></div>
+
+<script async
+src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBhfwba6YBIAeS9Us5TOESU74z77ayP4sE&callback=initMap">
+</script>
+
+<script>
+let map, directionsService, directionsRenderer;
+let currentLocation;
+let currentMarker;
+let destinationMarker;
+
+function initMap() {
+    map = new google.maps.Map(document.getElementById("map"), {
+        zoom: 12,
+        center: { lat: 7.1907, lng: 125.4553 }
+    });
+
+    directionsService = new google.maps.DirectionsService();
+    directionsRenderer = new google.maps.DirectionsRenderer();
+    directionsRenderer.setMap(map);
+
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                currentLocation = {
+                    lat: position.coords.latitude,
+                    lng: position.coords.longitude
+                };
+
+                map.setCenter(currentLocation);
+
+                currentMarker = new google.maps.Marker({
+                    position: currentLocation,
+                    map: map,
+                    title: "Your Current Location",
+                    icon: "https://maps.google.com/mapfiles/ms/icons/blue-dot.png"
+                });
+            },
+            () => {
+                alert("Unable to access your location. Default map center used.");
+            }
+        );
+    } else {
+        alert("Geolocation is not supported by this browser.");
+    }
+
+    map.addListener("click", function(event) {
+        if (!currentLocation) {
+            alert("Current location not available yet.");
+            return;
+        }
+
+        const destination = {
+            lat: event.latLng.lat(),
+            lng: event.latLng.lng()
+        };
+
+        if (destinationMarker) {
+            destinationMarker.setMap(null);
+        }
+
+        destinationMarker = new google.maps.Marker({
+            position: destination,
+            map: map,
+            title: "Selected Destination"
+        });
+
+        calculateRoute(destination);
+    });
+}
+
+function calculateRoute(destination) {
+    const request = {
+        origin: currentLocation,
+        destination: destination,
+        travelMode: google.maps.TravelMode.DRIVING
+    };
+
+    directionsService.route(request, (result, status) => {
+        if (status === "OK") {
+            directionsRenderer.setDirections(result);
+        } else {
+            alert("Could not calculate route: " + status);
+        }
+    });
+}
+</script>
+</body>
+</html>
